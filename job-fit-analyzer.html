@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Job fit analyzer</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.x/tabler-icons.min.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f5f3;
+      --surface: #ffffff;
+      --surface-alt: #f0efea;
+      --border: rgba(0,0,0,0.12);
+      --border-strong: rgba(0,0,0,0.2);
+      --text-primary: #1a1a18;
+      --text-secondary: #5f5e5a;
+      --text-muted: #999894;
+      --accent: #2563eb;
+      --accent-bg: #eff6ff;
+      --accent-border: #bfdbfe;
+      --accent-text: #1d4ed8;
+      --success-bg: #f0fdf4;
+      --success-border: #bbf7d0;
+      --success-text: #15803d;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+      --danger-text: #b91c1c;
+      --warning-bg: #fffbeb;
+      --warning-border: #fde68a;
+      --warning-text: #92400e;
+      --radius: 8px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1a1a18;
+        --surface: #242422;
+        --surface-alt: #2c2c2a;
+        --border: rgba(255,255,255,0.1);
+        --border-strong: rgba(255,255,255,0.18);
+        --text-primary: #f0efe9;
+        --text-secondary: #a8a7a2;
+        --text-muted: #6b6a66;
+        --accent: #60a5fa;
+        --accent-bg: #1e3a5f;
+        --accent-border: #1e40af;
+        --accent-text: #93c5fd;
+        --success-bg: #052e16;
+        --success-border: #14532d;
+        --success-text: #4ade80;
+        --danger-bg: #2d0a0a;
+        --danger-border: #7f1d1d;
+        --danger-text: #f87171;
+        --warning-bg: #1c1100;
+        --warning-border: #78350f;
+        --warning-text: #fbbf24;
+      }
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+
+    .container { width: 100%; max-width: 680px; }
+
+    h1 { font-size: 22px; font-weight: 500; margin-bottom: 6px; }
+    .subtitle { font-size: 15px; color: var(--text-secondary); margin-bottom: 1.5rem; }
+
+    .api-card {
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+    .api-card label { font-size: 13px; font-weight: 500; color: var(--text-secondary); display: block; margin-bottom: 6px; }
+    .api-row { display: flex; gap: 8px; }
+    .api-row input { flex: 1; font-size: 14px; padding: 8px 12px; border: 0.5px solid var(--border-strong); border-radius: var(--radius); background: var(--surface-alt); color: var(--text-primary); font-family: monospace; }
+    .api-row input:focus { outline: none; border-color: var(--accent); }
+    .api-row button { font-size: 13px; padding: 8px 14px; cursor: pointer; border-radius: var(--radius); border: 0.5px solid var(--border-strong); background: var(--surface-alt); color: var(--text-secondary); white-space: nowrap; }
+    .api-row button:hover { background: var(--border); }
+    .api-hint { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+    .api-hint a { color: var(--accent-text); }
+    .api-saved { font-size: 12px; color: var(--success-text); margin-top: 6px; display: none; }
+
+    .section-label { font-size: 13px; font-weight: 500; color: var(--text-secondary); margin-bottom: 6px; display: block; }
+
+    .resume-banner {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--success-bg); border: 0.5px solid var(--success-border);
+      border-radius: var(--radius); padding: 10px 14px; margin-bottom: 16px;
+    }
+    .resume-banner-info { display: flex; align-items: center; gap: 8px; }
+    .resume-banner-info i { font-size: 16px; color: var(--success-text); }
+    .resume-banner-info span { font-size: 13px; color: var(--success-text); }
+    .resume-banner-info small { font-size: 12px; color: var(--success-text); opacity: 0.75; }
+    .resume-banner button { font-size: 12px; color: var(--danger-text); background: none; border: none; cursor: pointer; padding: 4px 8px; border-radius: var(--radius); display: flex; align-items: center; gap: 4px; }
+    .resume-banner button:hover { background: var(--danger-bg); }
+
+    .upload-box {
+      border: 1px dashed var(--border-strong); border-radius: 12px;
+      padding: 2rem 1rem; display: flex; flex-direction: column;
+      align-items: center; gap: 10px; cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      text-align: center; background: var(--surface);
+    }
+    .upload-box:hover { border-color: var(--accent); background: var(--accent-bg); }
+    .upload-box i { font-size: 32px; color: var(--text-muted); }
+    .upload-box:hover i { color: var(--accent-text); }
+    .upload-box .ub-title { font-size: 14px; font-weight: 500; color: var(--text-secondary); }
+    .upload-box .ub-hint { font-size: 12px; color: var(--text-muted); }
+    .upload-box:hover .ub-title { color: var(--accent-text); }
+
+    textarea {
+      width: 100%; resize: vertical;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 14px; line-height: 1.6;
+      border-radius: var(--radius); border: 0.5px solid var(--border-strong);
+      padding: 12px; background: var(--surface); color: var(--text-primary);
+    }
+    textarea:focus { outline: none; border-color: var(--accent); }
+
+    .divider { border: none; border-top: 0.5px solid var(--border); margin: 20px 0; }
+
+    .analyze-btn {
+      display: flex; align-items: center; gap: 8px;
+      margin: 16px auto 0; padding: 10px 28px;
+      font-size: 15px; font-weight: 500; cursor: pointer;
+      border-radius: var(--radius); background: var(--accent);
+      color: #fff; border: none;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .analyze-btn:hover { opacity: 0.88; }
+    .analyze-btn:active { transform: scale(0.98); }
+    .analyze-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .tip { font-size: 12px; color: var(--text-muted); text-align: center; margin-top: 8px; }
+
+    .result-section { margin-top: 2rem; }
+    .score-row { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+    .score-circle { width: 88px; height: 88px; flex-shrink: 0; }
+    .score-info h2 { font-size: 18px; font-weight: 500; margin: 0 0 4px; }
+    .score-info p { font-size: 14px; color: var(--text-secondary); margin: 0; line-height: 1.6; }
+
+    .card {
+      background: var(--surface); border: 0.5px solid var(--border);
+      border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 12px;
+    }
+    .card h3 { font-size: 14px; font-weight: 500; margin: 0 0 10px; display: flex; align-items: center; gap: 7px; }
+
+    .tag-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag { font-size: 12px; padding: 3px 10px; border-radius: 20px; }
+    .tag.match { background: var(--success-bg); color: var(--success-text); border: 0.5px solid var(--success-border); }
+    .tag.gap { background: var(--danger-bg); color: var(--danger-text); border: 0.5px solid var(--danger-border); }
+    .tag.bonus { background: var(--accent-bg); color: var(--accent-text); border: 0.5px solid var(--accent-border); }
+    .tag.warning { background: var(--warning-bg); color: var(--warning-text); border: 0.5px solid var(--warning-border); }
+
+    .rec-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+    .rec-list li { font-size: 13px; color: var(--text-secondary); display: flex; gap: 8px; align-items: flex-start; line-height: 1.5; }
+    .rec-list li i { font-size: 14px; margin-top: 2px; flex-shrink: 0; color: var(--text-muted); }
+
+    .loading-msg {
+      text-align: center; color: var(--text-muted); font-size: 14px;
+      padding: 2rem; display: flex; flex-direction: column; align-items: center; gap: 12px;
+    }
+    .spinner {
+      width: 28px; height: 28px; border: 2px solid var(--border);
+      border-top-color: var(--accent); border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error-msg {
+      background: var(--danger-bg); color: var(--danger-text);
+      border: 0.5px solid var(--danger-border);
+      border-radius: var(--radius); padding: 12px 16px; font-size: 14px; margin-top: 1rem;
+    }
+
+    .actions-center { display: flex; justify-content: center; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>Job fit analyzer</h1>
+  <p class="subtitle">Upload your resume once — it's saved in your browser for future sessions.</p>
+
+  <div class="api-card">
+    <label for="api-key-input">Anthropic API key</label>
+    <div class="api-row">
+      <input type="password" id="api-key-input" placeholder="sk-ant-..." autocomplete="off">
+      <button onclick="saveApiKey()"><i class="ti ti-device-floppy" style="vertical-align:-2px;font-size:14px"></i> Save</button>
+    </div>
+    <p class="api-hint">Get your key at <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a>. Stored only in your browser's localStorage.</p>
+    <p class="api-saved" id="api-saved"><i class="ti ti-circle-check" style="vertical-align:-2px"></i> API key saved</p>
+  </div>
+
+  <div id="resume-saved-banner" style="display:none">
+    <div class="resume-banner">
+      <div class="resume-banner-info">
+        <i class="ti ti-file-type-pdf"></i>
+        <div>
+          <span id="saved-filename">Resume saved</span><br>
+          <small>Saved in your browser</small>
+        </div>
+      </div>
+      <button onclick="clearResume()"><i class="ti ti-refresh" style="font-size:13px"></i> Replace</button>
+    </div>
+  </div>
+
+  <div id="resume-upload-section">
+    <span class="section-label">Your resume</span>
+    <div class="upload-box" onclick="document.getElementById('resume-file').click()">
+      <i class="ti ti-file-type-pdf"></i>
+      <span class="ub-title">Upload your resume PDF</span>
+      <span class="ub-hint">Click to choose a file</span>
+    </div>
+    <input type="file" id="resume-file" accept=".pdf" style="display:none">
+  </div>
+
+  <hr class="divider">
+
+  <span class="section-label">Job description</span>
+  <textarea id="jd-text" rows="8" placeholder="Paste the job description here..."></textarea>
+
+  <div class="actions-center">
+    <button class="analyze-btn" id="analyze-btn" onclick="runAnalysis()">
+      <i class="ti ti-sparkles"></i>
+      Analyze fit
+    </button>
+  </div>
+  <p class="tip">Your PDF and API key are stored only in this browser. Nothing is sent to any server except Anthropic's API.</p>
+
+  <div id="result-area"></div>
+</div>
+
+<script>
+  let resumeBase64 = null;
+  let resumeFilename = null;
+
+  function init() {
+    const savedKey = localStorage.getItem('anthropic-api-key');
+    if (savedKey) {
+      document.getElementById('api-key-input').value = savedKey;
+      document.getElementById('api-saved').style.display = 'block';
+    }
+    const savedName = localStorage.getItem('resume-filename');
+    const savedData = localStorage.getItem('resume-base64');
+    if (savedName && savedData) {
+      resumeBase64 = savedData;
+      resumeFilename = savedName;
+      showSavedState(true);
+    }
+  }
+
+  function saveApiKey() {
+    const key = document.getElementById('api-key-input').value.trim();
+    if (!key) return;
+    localStorage.setItem('anthropic-api-key', key);
+    const el = document.getElementById('api-saved');
+    el.style.display = 'block';
+  }
+
+  function getApiKey() {
+    return document.getElementById('api-key-input').value.trim() || localStorage.getItem('anthropic-api-key') || '';
+  }
+
+  function showSavedState(hasSaved) {
+    document.getElementById('resume-saved-banner').style.display = hasSaved ? 'block' : 'none';
+    document.getElementById('resume-upload-section').style.display = hasSaved ? 'none' : 'block';
+    if (hasSaved && resumeFilename) {
+      document.getElementById('saved-filename').textContent = resumeFilename;
+    }
+  }
+
+  document.getElementById('resume-file').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (file.type !== 'application/pdf') {
+      document.getElementById('result-area').innerHTML = '<div class="error-msg">Only PDF files are supported.</div>';
+      return;
+    }
+    const uploadBox = document.querySelector('.upload-box');
+    uploadBox.innerHTML = '<div class="spinner"></div><span class="ub-hint">Reading PDF...</span>';
+
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const base64 = ev.target.result.split(',')[1];
+      resumeBase64 = base64;
+      resumeFilename = file.name;
+      try {
+        localStorage.setItem('resume-base64', base64);
+        localStorage.setItem('resume-filename', file.name);
+      } catch(err) {
+        console.warn('localStorage full — resume will work this session only.');
+      }
+      showSavedState(true);
+    };
+    reader.readAsDataURL(file);
+  });
+
+  function clearResume() {
+    resumeBase64 = null;
+    resumeFilename = null;
+    localStorage.removeItem('resume-base64');
+    localStorage.removeItem('resume-filename');
+    document.getElementById('resume-file').value = '';
+    document.querySelector('.upload-box').innerHTML = `
+      <i class="ti ti-file-type-pdf"></i>
+      <span class="ub-title">Upload your resume PDF</span>
+      <span class="ub-hint">Click to choose a file</span>`;
+    showSavedState(false);
+    document.getElementById('result-area').innerHTML = '';
+  }
+
+  async function runAnalysis() {
+    const apiKey = getApiKey();
+    if (!apiKey) {
+      document.getElementById('result-area').innerHTML = '<div class="error-msg">Enter your Anthropic API key above first.</div>';
+      return;
+    }
+    if (!resumeBase64) {
+      document.getElementById('result-area').innerHTML = '<div class="error-msg">Upload your resume PDF first.</div>';
+      return;
+    }
+    const jdText = document.getElementById('jd-text').value.trim();
+    if (!jdText) {
+      document.getElementById('result-area').innerHTML = '<div class="error-msg">Paste a job description before analyzing.</div>';
+      return;
+    }
+
+    const btn = document.getElementById('analyze-btn');
+    btn.disabled = true;
+    document.getElementById('result-area').innerHTML = '<div class="loading-msg"><div class="spinner"></div><span>Reading your resume and analyzing fit...</span></div>';
+
+    const prompt = `You are an expert career coach and recruiter. The attached document is a resume. Analyze how well it matches the following job description.
+
+JOB DESCRIPTION:
+${jdText}
+
+Respond ONLY with a valid JSON object, no markdown fences, no extra text:
+{
+  "score": <integer 0-100>,
+  "verdict": "<one of: Strong match, Good match, Partial match, Weak match>",
+  "summary": "<2-3 sentence plain-language summary>",
+  "matched_skills": ["skill1","skill2"],
+  "skill_gaps": ["gap1","gap2"],
+  "bonus_strengths": ["strength1"],
+  "concerns": ["concern1"],
+  "top_recommendations": ["action1","action2","action3"]
+}`;
+
+    try {
+      const response = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-6',
+          max_tokens: 1000,
+          messages: [{
+            role: 'user',
+            content: [
+              { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: resumeBase64 } },
+              { type: 'text', text: prompt }
+            ]
+          }]
+        })
+      });
+
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({}));
+        throw new Error(err.error?.message || `API error ${response.status}`);
+      }
+
+      const data = await response.json();
+      const raw = data.content.map(b => b.text || '').join('');
+      const result = JSON.parse(raw.replace(/```json|```/g, '').trim());
+      renderResult(result);
+    } catch(err) {
+      document.getElementById('result-area').innerHTML = `<div class="error-msg">${err.message || 'Analysis failed. Check your API key and try again.'}</div>`;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function getScoreColor(score) {
+    if (score >= 75) return '#15803d';
+    if (score >= 50) return '#92400e';
+    return '#b91c1c';
+  }
+
+  function renderResult(r) {
+    const color = getScoreColor(r.score);
+    const circ = 2 * Math.PI * 32;
+    const dash = (r.score / 100) * circ;
+    const tags = (arr, cls) => (arr || []).map(s => `<span class="tag ${cls}">${s}</span>`).join('');
+    const recs = (r.top_recommendations || []).map(s =>
+      `<li><i class="ti ti-arrow-right"></i><span>${s}</span></li>`).join('');
+
+    document.getElementById('result-area').innerHTML = `
+      <div class="result-section">
+        <div class="score-row">
+          <svg class="score-circle" viewBox="0 0 80 80">
+            <circle cx="40" cy="40" r="32" fill="none" stroke="#e5e5e3" stroke-width="6"/>
+            <circle cx="40" cy="40" r="32" fill="none" stroke="${color}" stroke-width="6"
+              stroke-dasharray="${dash.toFixed(1)} ${circ.toFixed(1)}"
+              stroke-linecap="round" transform="rotate(-90 40 40)"/>
+            <text x="40" y="45" text-anchor="middle" font-size="18" font-weight="500" fill="currentColor">${r.score}</text>
+          </svg>
+          <div class="score-info">
+            <h2>${r.verdict}</h2>
+            <p>${r.summary}</p>
+          </div>
+        </div>
+        ${tags(r.matched_skills, 'match') ? `<div class="card"><h3><i class="ti ti-circle-check" style="color:var(--success-text);font-size:16px"></i>Matched skills</h3><div class="tag-list">${tags(r.matched_skills, 'match')}</div></div>` : ''}
+        ${tags(r.skill_gaps, 'gap') ? `<div class="card"><h3><i class="ti ti-circle-x" style="color:var(--danger-text);font-size:16px"></i>Skill gaps</h3><div class="tag-list">${tags(r.skill_gaps, 'gap')}</div></div>` : ''}
+        ${tags(r.bonus_strengths, 'bonus') ? `<div class="card"><h3><i class="ti ti-star" style="color:var(--accent-text);font-size:16px"></i>Bonus strengths</h3><div class="tag-list">${tags(r.bonus_strengths, 'bonus')}</div></div>` : ''}
+        ${tags(r.concerns, 'warning') ? `<div class="card"><h3><i class="ti ti-alert-triangle" style="color:var(--warning-text);font-size:16px"></i>Watch outs</h3><div class="tag-list">${tags(r.concerns, 'warning')}</div></div>` : ''}
+        ${recs ? `<div class="card"><h3><i class="ti ti-bulb" style="font-size:16px"></i>Top recommendations</h3><ul class="rec-list">${recs}</ul></div>` : ''}
+      </div>`;
+  }
+
+  init();
+</script>
+</body>
+</html>
